@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://synth-mail.com/sitemap.xml

@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install on a server — Synth Mail docs</title>
+  <meta name="description" content="Install Synth Mail on your own server for real mail — requirements, compose file, .env, DNS, first start.">
+  <link rel="canonical" href="https://synth-mail.com/docs/install.html">
+  <link rel="icon" href="/synth-mail/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/synth-mail/favicon.ico" sizes="any">
+  <meta property="og:title" content="Install on a server — Synth Mail docs">
+  <meta property="og:description" content="Install Synth Mail on your own server for real mail — requirements, compose file, .env, DNS, first start.">
+  <meta property="og:url" content="https://synth-mail.com/docs/install.html">
+  <meta name="theme-color" content="#0d0221">
+  <!-- anonymous statistics, no cookies: Umami on stats.jambotron.com -->
+  <script defer src="https://stats.jambotron.com/script.js" data-website-id="c98caafd-3367-4591-a559-9f7a01b27594" data-domains="jambotronwp-cell.github.io"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Fira+Code:wght@400;500&family=Unbounded:wght@600;700&family=Exo+2:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* Same look as the Synth Mail web client (reactive-mail-server frontend/src/styles.css, login page) */
+    :root {
+      --bg-color: #0d0221; --primary-color: #ff007f; --secondary-color: #00f0ff; --accent-color: #7928ca;
+      --highlight-color: #ffbe0b; --grid-color: rgba(255, 0, 127, .4); --glow-color: rgba(0, 240, 255, .6);
+      --synth-glass: rgba(15, 12, 35, .65); --blur-quality: 16px;
+      --text: #f1f5f9; --muted: #94a3b8; --code-bg: rgba(10, 1, 24, .85); --line: rgba(0, 240, 255, .25);
+      --max: 1080px;
+      --font-head: 'Orbitron', 'Unbounded', sans-serif; --font-body: 'Rajdhani', 'Exo 2', sans-serif;
+      --font-mono: 'Fira Code', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
+    body { margin: 0; background-color: var(--bg-color); color: var(--text); overflow-x: hidden;
+      font: 500 18px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+    a { color: var(--secondary-color); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--secondary-color); outline-offset: 3px; border-radius: 6px; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 16px; }
+    h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; margin: 0; }
+    main, header.top, footer { position: relative; z-index: 10; }
+
+    /* synthwave world: sun, mountains, moving grid floor (fixed behind the page) */
+    .synth-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .synth-sun { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); width: 280px; height: 280px;
+      border-radius: 50%; background: linear-gradient(to bottom, #ffbe0b, var(--primary-color), var(--accent-color));
+      box-shadow: 0 0 80px var(--primary-color), 0 0 120px var(--accent-color); z-index: 1; }
+    .synth-sun::after { content: ''; position: absolute; inset: 0; border-radius: 50%;
+      background: repeating-linear-gradient(to bottom, transparent 0, transparent 6px, var(--bg-color) 6px, var(--bg-color) 12px);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 40%, black 100%);
+              mask-image: linear-gradient(to bottom, transparent 40%, black 100%); }
+    .synth-mountains { position: absolute; bottom: 45%; width: 100%; height: 160px; z-index: 2; background-size: cover;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,120 L0,80 L150,110 L300,50 L450,95 L600,30 L750,85 L900,40 L1050,90 L1200,60 L1200,120 Z' fill='%23080214'/%3E%3C/svg%3E"); }
+    .synth-stage::after { content: ''; position: absolute; left: 0; right: 0; top: calc(55% - 1px); bottom: 0; background: #080214; z-index: 2; }
+    .grid-container { position: absolute; bottom: 0; left: -50%; width: 200%; height: 50%; perspective: 450px; z-index: 3;
+      -webkit-mask-image: linear-gradient(to top, #000 60%, transparent 100%); mask-image: linear-gradient(to top, #000 60%, transparent 100%); }
+    .grid-plane { position: absolute; width: 100%; height: 200%; top: 0; left: 0; transform: rotateX(75deg);
+      background-size: 50px 50px;
+      background-image: linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+                        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+      animation: moveGrid 2s linear infinite; }
+    @keyframes moveGrid { 0% { transform: rotateX(75deg) translateY(0); } 100% { transform: rotateX(75deg) translateY(50px); } }
+    @media (prefers-reduced-motion: reduce) { .grid-plane { animation: none; } }
+
+    /* web client pieces */
+    .glass-panel { background: var(--synth-glass); backdrop-filter: blur(var(--blur-quality)); -webkit-backdrop-filter: blur(var(--blur-quality));
+      border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, .5), inset 0 0 15px rgba(255, 255, 255, .03); transition: all .3s cubic-bezier(.4, 0, .2, 1); }
+    .glass-panel:hover { border-color: var(--secondary-color); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, .6), 0 0 15px var(--glow-color); }
+    .neon-text-primary { color: #fff; text-shadow: 0 0 5px var(--primary-color), 0 0 15px var(--primary-color); }
+    .neon-text-secondary { color: #fff; text-shadow: 0 0 5px var(--secondary-color), 0 0 15px var(--secondary-color); }
+    .cyber-btn { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255, 0, 127, .2), rgba(0, 240, 255, .2)); border: 1px solid var(--secondary-color);
+      color: #fff; font: 700 14px var(--font-head); text-transform: uppercase; letter-spacing: 1px; transition: all .2s ease; cursor: pointer; }
+    .cyber-btn:hover { text-decoration: none; box-shadow: 0 0 15px var(--glow-color); background: linear-gradient(135deg, rgba(255, 0, 127, .35), rgba(0, 240, 255, .35)); }
+    .cyber-btn.pink { border-color: var(--primary-color); }
+    .cyber-btn.pink:hover { box-shadow: 0 0 15px rgba(255, 0, 127, .6); }
+    .mono { font-family: var(--font-mono); }
+
+    /* header */
+    header.top { position: sticky; top: 0; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      background: rgba(13, 2, 33, .7); border-bottom: 1px solid rgba(0, 240, 255, .15); }
+    header.top .wrap { display: flex; align-items: center; gap: 16px; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #fff; font: 800 16px var(--font-head); letter-spacing: .1em; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 32px; height: 32px; }
+    .brand .m { color: var(--secondary-color); font-weight: 400; }
+    nav.links { margin-left: auto; display: flex; gap: 22px; font: 600 15px var(--font-body); text-transform: uppercase; letter-spacing: .08em; }
+    nav.links a { color: var(--muted); }
+    nav.links a:hover { color: var(--secondary-color); text-decoration: none; }
+    @media (max-width: 640px) { nav.links .opt { display: none; } }
+
+    /* hero: logo + name as on the login page, over the sun */
+    .hero { min-height: calc(100vh - 64px); display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 40px 0 80px; }
+    .lockup { display: flex; align-items: center; justify-content: center; gap: 16px; }
+    .lockup img { width: 72px; height: 72px; }
+    @media (max-width: 480px) { .lockup { gap: 10px; } .lockup img { width: 52px; height: 52px; } .lockup .tag { letter-spacing: .18em; } }
+    .lockup h1 { font-size: clamp(26px, 7vw, 60px); font-weight: 800; letter-spacing: .08em; text-align: left; }
+    .lockup h1 .m { color: #22d3ee; font-weight: 400; text-shadow: none; }
+    .lockup .tag { margin: 4px 0 0; text-align: left; font: 400 clamp(11px, 1.8vw, 14px) var(--font-mono); letter-spacing: .3em;
+      text-transform: uppercase; color: rgba(103, 232, 249, .75); }
+    .hero .card-hero { margin-top: 36px; max-width: 640px; padding: 28px 30px; text-align: left; }
+    .hero .card-hero h2 { font-size: 20px; font-weight: 700; }
+    .hero .card-hero .sub { margin: 6px 0 0; color: var(--muted); font: 400 14px var(--font-mono); }
+    .hero .card-hero p.lead { margin: 18px 0 0; font-size: 20px; color: var(--text); }
+    .cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 26px; }
+    .pull { margin-top: 18px; }
+
+    /* code */
+    .code { position: relative; background: var(--code-bg); border: 1px solid rgba(0, 240, 255, .2); border-radius: 12px; text-align: left; }
+    .code pre { margin: 0; padding: 14px 18px; overflow-x: auto; font: 14px/1.6 var(--font-mono); color: #cbd5e1; }
+    .code .copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+      background: rgba(255, 255, 255, .06); color: var(--muted); border: 1px solid rgba(255, 255, 255, .1); font: 500 12px var(--font-mono); }
+    .code .copy:hover { color: #fff; border-color: var(--secondary-color); }
+    .pull .code pre { padding-right: 76px; }
+    .pull .code pre::before { content: "$ "; color: var(--primary-color); }
+
+    /* sections */
+    section { padding: 72px 0; }
+    section h2.title { font-size: clamp(24px, 4vw, 34px); font-weight: 700; letter-spacing: .04em; }
+    section .intro { color: var(--muted); margin: 12px 0 0; max-width: 680px; font-size: 19px; }
+    .grid { display: grid; gap: 18px; margin-top: 36px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .grid > *, .two > * { min-width: 0; }
+    .card { padding: 24px; }
+    .card .ic { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(255, 0, 127, .2), rgba(0, 240, 255, .2)); border: 1px solid rgba(0, 240, 255, .35);
+      color: var(--secondary-color); }
+    .card .ic svg { width: 22px; height: 22px; }
+    .card h3 { font-size: 15px; font-weight: 700; letter-spacing: .04em; color: #fff; }
+    .card p { margin: 8px 0 0; color: var(--muted); font-size: 17px; }
+
+    .two { display: grid; gap: 32px; grid-template-columns: 1fr 1.25fr; align-items: start; margin-top: 32px; }
+    @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+    .two .steps-panel { padding: 26px 24px 6px; }
+    ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+    ol.steps li { counter-increment: s; position: relative; padding: 0 0 22px 52px; }
+    ol.steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 36px; height: 36px; border-radius: 50%;
+      display: grid; place-items: center; font: 700 15px var(--font-head); background: rgba(255, 0, 127, .15);
+      color: var(--primary-color); border: 1px solid rgba(255, 0, 127, .5); box-shadow: 0 0 10px rgba(255, 0, 127, .35); }
+    ol.steps b { color: #fff; font-weight: 700; }
+    ol.steps span { color: var(--muted); }
+    code.i { font: 14px var(--font-mono); background: rgba(255, 255, 255, .07); padding: 2px 6px; border-radius: 6px; }
+
+    ul.need { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    ul.need li { padding: 16px 18px; border-left: 3px solid var(--highlight-color); }
+    ul.need li b { display: block; color: #fff; }
+    ul.need li span { color: var(--muted); font-size: 16px; }
+
+    .free .glass-panel { text-align: center; padding: 40px 24px; }
+    .free p { max-width: 640px; margin: 14px auto 0; color: var(--muted); font-size: 19px; }
+
+    footer { border-top: 1px solid rgba(0, 240, 255, .15); padding: 28px 0; color: var(--muted); font-size: 16px;
+      background: rgba(8, 2, 20, .85); }
+    footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; }
+  
+    .docs { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; padding: 32px 0 72px; align-items: start; }
+    @media (max-width: 900px) { .docs { grid-template-columns: 1fr; } .docs nav.side { position: static; } }
+    nav.side { position: sticky; top: 84px; padding: 18px 14px; }
+    nav.side .h { font: 700 12px var(--font-head); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; margin: 0 8px 10px; }
+    nav.side a { display: block; padding: 7px 10px; border-radius: 8px; color: #cbd5e1; font-weight: 600; }
+    nav.side a:hover { background: rgba(0, 240, 255, .08); color: #fff; text-decoration: none; }
+    nav.side a.on { background: linear-gradient(135deg, rgba(255, 0, 127, .22), rgba(0, 240, 255, .18)); color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(0, 240, 255, .35); }
+    article.doc { padding: 34px 38px; background: rgba(15, 12, 35, .82); }
+    @media (max-width: 600px) { article.doc { padding: 22px 18px; } }
+    article.doc h1 { font-size: clamp(26px, 4vw, 36px); font-weight: 800; letter-spacing: .03em; margin-bottom: 18px; }
+    article.doc h2 { font-size: 21px; font-weight: 700; margin: 38px 0 12px; color: #fff;
+      text-shadow: 0 0 5px var(--secondary-color), 0 0 12px rgba(0, 240, 255, .5); }
+    article.doc h3 { font-size: 16px; font-weight: 700; margin: 26px 0 8px; color: #fff; letter-spacing: .03em; }
+    article.doc h2 a.anchor, article.doc h3 a.anchor { color: inherit; }
+    article.doc p, article.doc li { color: #d5dbe6; font-size: 18px; }
+    article.doc p { margin: 12px 0; }
+    article.doc ul, article.doc ol { padding-left: 24px; }
+    article.doc li { margin: 6px 0; }
+    article.doc strong { color: #fff; }
+    article.doc code { font: 14px var(--font-mono); background: rgba(255, 255, 255, .08); padding: 2px 6px; border-radius: 6px; color: #e2e8f0; }
+    article.doc pre { position: relative; background: var(--code-bg); border: 1px solid rgba(0, 240, 255, .2); border-radius: 12px;
+      padding: 38px 18px 14px; overflow-x: auto; margin: 14px 0; line-height: 1.5; }
+    article.doc pre code { display: block; background: none; padding: 0; font-size: 13.5px; line-height: 1.5; color: #cbd5e1; }
+    article.doc pre .copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+      background: rgba(255, 255, 255, .06); color: var(--muted); border: 1px solid rgba(255, 255, 255, .1); font: 500 12px var(--font-mono); }
+    article.doc pre .copy:hover { color: #fff; border-color: var(--secondary-color); }
+    .table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid rgba(0, 240, 255, .18); border-radius: 12px; }
+    article.doc table { border-collapse: collapse; width: 100%; font-size: 16px; }
+    article.doc th { text-align: left; font: 700 12px var(--font-head); letter-spacing: .08em; text-transform: uppercase; color: var(--secondary-color);
+      background: rgba(0, 240, 255, .06); }
+    article.doc th, article.doc td { padding: 9px 12px; border-bottom: 1px solid rgba(255, 255, 255, .07); vertical-align: top; color: #d5dbe6; }
+    article.doc tr:last-child td { border-bottom: 0; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <!-- generated by tools/build-docs.mjs from docs-src/install.md — edit the source, then npm run docs -->
+  <div class="synth-stage" aria-hidden="true"><div class="synth-sun"></div><div class="synth-mountains"></div><div class="grid-container"><div class="grid-plane"></div></div></div>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/synth-mail/" aria-label="Synth Mail"><img src="/synth-mail/favicon.svg" alt="" width="32" height="32"><span>SYNTH <span class="m">MAIL</span></span></a>
+      <nav class="links" aria-label="Main">
+        <a href="https://demo.synth-mail.com/register">Demo</a>
+        <a href="/synth-mail/docs/install.html">Install</a>
+        <a class="opt" href="https://hub.docker.com/r/jambotron/synth-mail">Docker Hub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap docs">
+    <nav class="side glass-panel" aria-label="Documentation">
+      <div class="h">Documentation</div>
+          <a href="./">Overview</a>
+          <a href="quick-start.html">Try it on your computer</a>
+          <a href="install.html" class="on" aria-current="page">Install on a server</a>
+          <a href="dns.html">DNS records</a>
+          <a href="users.html">Users and mailboxes</a>
+          <a href="mail-programs.html">Mail programs</a>
+          <a href="configuration.html">Configuration</a>
+          <a href="security.html">Security</a>
+          <a href="operations.html">Operations</a>
+          <a href="changelog.html">Changelog</a>
+    </nav>
+    <article class="doc glass-panel">
+<h1 class="neon-text-primary">Install on a server</h1>
+<p>Real mail for your domain: Synth Mail receives mail from other servers on port 25 and sends yours straight to the
+recipients&#39; servers, signed with DKIM. The HTTPS certificate comes from Let&#39;s Encrypt and is renewed by itself.</p>
+<p>In the examples the domain is <code>example.com</code> and the server is <code>mail.example.com</code> — use your own names.</p>
+<h2 id="what-you-need"><a class="anchor" href="#what-you-need">What you need</a></h2>
+<ul>
+<li><strong>A server with a public IP address and port 25 open.</strong> Many cloud providers block port 25 by default — ask
+them to open it. Without it no mail comes in and nothing goes out.</li>
+<li><strong>Reverse DNS (PTR)</strong> for that address pointing to <code>mail.example.com</code>, set in your provider&#39;s panel. Gmail and
+Outlook reject mail from addresses without it.</li>
+<li><strong>A domain</strong> where you can edit DNS records.</li>
+<li><strong>Docker with Compose</strong>, about 1 GB of free memory, a few GB of disk for mail.</li>
+<li>Free ports: 25, 80, 443, 465, 587, 993.</li>
+</ul>
+<h2 id="1-two-files"><a class="anchor" href="#1-two-files">1. Two files</a></h2>
+<p>Create a folder with <code>docker-compose.yml</code>:</p>
+<pre><code># Synth Mail on your own server: receives mail for your domain and sends it straight to the recipients' MX servers
+# (port 25), DKIM-signed. Needs a server with a public address and port 25 open.
+#
+# Create .env next to this file:
+#   MAIL_HOSTNAME=mail.example.com
+#   MAIL_DOMAINS=example.com
+#   ACME_EMAIL=you@example.com
+#
+# DNS before the first start (the certificate is issued over HTTP on MAIL_HOSTNAME):
+#   A    mail.&lt;domain&gt;             -&gt; public address of the server
+#   PTR  public address            -&gt; mail.&lt;domain&gt;        (hoster's panel: Reverse DNS)
+#   MX   &lt;domain&gt;                  -&gt; 10 mail.&lt;domain&gt;
+#   TXT  &lt;domain&gt;                  -&gt; &quot;v=spf1 ip4:&lt;public address&gt; -all&quot;
+#   TXT  _dmarc.&lt;domain&gt;           -&gt; &quot;v=DMARC1; p=none; rua=mailto:postmaster@&lt;domain&gt;&quot;
+#   TXT  mail._domainkey.&lt;domain&gt;  -&gt; printed in the &quot;mail&quot; log on the first start (DKIM key, kept in the data volume)
+#
+# Ports: 25 mail from other servers, 587 and 465 mail programs (SMTP), 993 mail programs (IMAP),
+# 80 Let's Encrypt, 443 web client.
+#
+# First login: admin@&lt;domain&gt;, the password is in the &quot;mail&quot; log on the first start and in
+# /app/data/initial-passwords.txt inside the container.
+# Mail programs (SMTP, IMAP) use an app password, not the web password: Settings -&gt; APP PASSWORDS.
+# Registration is closed: new users only by the administrator (Admin panel); MAIL_REGISTRATION=true in .env opens it.
+name: synth-mail
+
+services:
+  secrets-init:
+    image: alpine:3.20
+    restart: &quot;no&quot;
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        for name in DB_PASSWORD JWT_SECRET; do
+          [ -s /secrets/$$name ] || head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' &gt; /secrets/$$name
+        done
+        chmod 644 /secrets/DB_PASSWORD /secrets/JWT_SECRET
+    volumes:
+      - secrets:/secrets
+
+  # Let's Encrypt for MAIL_HOSTNAME: issued on the first start, renewed 30 days before the end (checked twice a day).
+  # The deploy hook copies the pair to /tls (readable by the &quot;mail&quot; user 10001); the server reads it again within
+  # a minute — no restart
+  acme:
+    image: goacme/lego:v5.5.2
+    restart: unless-stopped
+    ports:
+      - &quot;80:80&quot;
+    entrypoint:
+      - sh
+      - -c
+      - |
+        cat &gt; /usr/local/bin/jb-deploy &lt;&lt;'EOF'
+        #!/bin/sh
+        set -e
+        cp &quot;$$LEGO_HOOK_CERT_PATH&quot; /tls/cert.pem.new
+        cp &quot;$$LEGO_HOOK_CERT_KEY_PATH&quot; /tls/key.pem.new
+        chown 10001 /tls/cert.pem.new /tls/key.pem.new
+        chmod 600 /tls/key.pem.new
+        chmod 644 /tls/cert.pem.new
+        mv /tls/key.pem.new /tls/key.pem
+        mv /tls/cert.pem.new /tls/cert.pem
+        echo &quot;certificate for $$LEGO_HOOK_CERT_DOMAINS copied to /tls&quot;
+        EOF
+        chmod 755 /usr/local/bin/jb-deploy
+        while true; do
+          /lego run --accept-tos --email &quot;$$ACME_EMAIL&quot; --domains &quot;$$MAIL_HOSTNAME&quot; --key-type EC256 \
+            --http --http.address :80 --path /var/lib/lego --renew-days 30 --no-random-sleep \
+            --deploy-hook /usr/local/bin/jb-deploy || echo &quot;lego failed — next try in 1 hour&quot;
+          [ -s /tls/cert.pem ] &amp;&amp; sleep 43200 || sleep 3600
+        done
+    environment:
+      MAIL_HOSTNAME: ${MAIL_HOSTNAME:?set MAIL_HOSTNAME in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      LEGO_LOG_FORMAT: text
+    volumes:
+      - lego:/var/lib/lego
+      - tls:/tls
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;test -s /tls/cert.pem &amp;&amp; test -s /tls/key.pem&quot;]
+      interval: 15s
+      timeout: 5s
+      start_period: 10m
+      retries: 3
+    mem_limit: 128m
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: mailserver
+      POSTGRES_USER: mail
+      POSTGRES_PASSWORD_FILE: /run/mail-secrets/DB_PASSWORD
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - secrets:/run/mail-secrets:ro
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U mail -d mailserver&quot;]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+
+  mail:
+    image: jambotron/synth-mail:${MAIL_IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      acme:
+        condition: service_healthy   # waits for the first certificate
+    ports:
+      - &quot;25:3025&quot;
+      - &quot;587:3025&quot;
+      - &quot;465:3465&quot;
+      - &quot;993:3993&quot;
+      - &quot;443:8443&quot;   # web client + API over HTTPS
+    environment:
+      DB_HOST: db
+      MAILSERVER_SECRETS_DIR: /run/mail-secrets
+      MAIL_DOMAINS: ${MAIL_DOMAINS:?set MAIL_DOMAINS in .env}
+      MAIL_HOSTNAME: ${MAIL_HOSTNAME:?set MAIL_HOSTNAME in .env}
+      MAIL_TLS_CERT: /tls/cert.pem
+      MAIL_TLS_KEY: /tls/key.pem
+      SMTPS_PORT: &quot;3465&quot;
+      IMAPS_PORT: &quot;3993&quot;
+      HTTPS_PORT: &quot;8443&quot;
+      DKIM_DOMAIN: ${MAIL_DOMAINS:?set MAIL_DOMAINS in .env}
+      DKIM_SELECTOR: mail
+      DKIM_KEYS_DIR: /app/data/dkim-keys
+      MAIL_CATCH_ALL: &quot;&quot;
+      MAIL_REGISTRATION: ${MAIL_REGISTRATION:-false}
+      OUTBOUND_MODE: mx
+      SMTP_AUTH_WITHOUT_TLS: &quot;false&quot;
+      IMAP_AUTH_WITHOUT_TLS: &quot;false&quot;
+      SPF_ENABLED: &quot;true&quot;
+      DMARC_ENABLED: &quot;true&quot;
+    volumes:
+      - data:/app/data
+      - secrets:/run/mail-secrets:ro
+      - tls:/tls:ro
+    mem_limit: 512m
+
+volumes:
+  secrets:
+  pgdata:
+  data:
+  lego:
+  tls:</code><button class="copy" type="button">Copy</button></pre>
+<p>and <code>.env</code> next to it:</p>
+<pre><code>MAIL_HOSTNAME=mail.example.com
+MAIL_DOMAINS=example.com
+ACME_EMAIL=you@example.com</code><button class="copy" type="button">Copy</button></pre>
+<p><code>MAIL_DOMAINS</code> can list several domains: <code>example.com,example.org</code>. The first one is the main one — the first
+administrator <code>admin@example.com</code> lives there.</p>
+<h2 id="2-dns-records"><a class="anchor" href="#2-dns-records">2. DNS records</a></h2>
+<p><code>mail.example.com</code> must point at the server <strong>before the first start</strong>: the certificate is issued over HTTP on
+that name.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Record</th><th style="text-align:left">Name</th><th style="text-align:left">Value</th></tr></thead><tbody><tr><td style="text-align:left">A</td><td style="text-align:left"><code>mail.example.com</code></td><td style="text-align:left">public address of the server</td></tr>
+<tr><td style="text-align:left">PTR</td><td style="text-align:left">public address</td><td style="text-align:left"><code>mail.example.com</code> (in your provider&#39;s panel)</td></tr>
+<tr><td style="text-align:left">MX</td><td style="text-align:left"><code>example.com</code></td><td style="text-align:left"><code>10 mail.example.com</code></td></tr>
+<tr><td style="text-align:left">TXT</td><td style="text-align:left"><code>example.com</code></td><td style="text-align:left"><code>v=spf1 ip4:&lt;public address&gt; -all</code></td></tr>
+<tr><td style="text-align:left">TXT</td><td style="text-align:left"><code>_dmarc.example.com</code></td><td style="text-align:left"><code>v=DMARC1; p=none; rua=mailto:postmaster@example.com</code></td></tr>
+<tr><td style="text-align:left">TXT</td><td style="text-align:left"><code>mail._domainkey.example.com</code></td><td style="text-align:left">from the log after the first start (step 3)</td></tr></tbody></table></div>
+<p>What each record does and how to tighten DMARC later: <a href="dns.html">DNS records</a>.</p>
+<h2 id="3-start"><a class="anchor" href="#3-start">3. Start</a></h2>
+<pre><code>docker compose up -d
+docker compose logs mail</code><button class="copy" type="button">Copy</button></pre>
+<p>The first start waits for the certificate, usually less than a minute. The log of <code>mail</code> shows:</p>
+<ul>
+<li><code>User and mailbox created: admin@example.com — password: ...</code> — the first administrator;</li>
+<li><code>DKIM DNS record — TXT mail._domainkey.example.com: v=DKIM1; ...</code> — add this TXT record to DNS (one line per
+domain of <code>MAIL_DOMAINS</code>).</li>
+</ul>
+<p>The password is also kept in the container: <code>docker compose exec mail cat /app/data/initial-passwords.txt</code>.</p>
+<h2 id="4-first-login"><a class="anchor" href="#4-first-login">4. First login</a></h2>
+<p>Open <code>https://mail.example.com</code>, log in as <code>admin</code> with that password and change it in <strong>Settings → PASSWORD</strong>.
+Then:</p>
+<ol>
+<li>Add people in <strong>Admin panel → USERS</strong> (<a href="users.html">Users and mailboxes</a>).</li>
+<li>Send a test mail to a Gmail or Outlook address and open it there: &quot;Show original&quot; should say
+<code>SPF: PASS</code>, <code>DKIM: PASS</code>, <code>DMARC: PASS</code>.</li>
+<li>Connect mail programs with app passwords (<a href="mail-programs.html">Mail programs</a>).</li>
+</ol>
+<h2 id="ports"><a class="anchor" href="#ports">Ports</a></h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Port</th><th style="text-align:left">What</th></tr></thead><tbody><tr><td style="text-align:left">25</td><td style="text-align:left">mail from other servers (and to them)</td></tr>
+<tr><td style="text-align:left">465, 587</td><td style="text-align:left">mail programs sending mail (SMTP, SSL/TLS and STARTTLS)</td></tr>
+<tr><td style="text-align:left">993</td><td style="text-align:left">mail programs reading mail (IMAP, SSL/TLS)</td></tr>
+<tr><td style="text-align:left">80</td><td style="text-align:left">Let&#39;s Encrypt</td></tr>
+<tr><td style="text-align:left">443</td><td style="text-align:left">web client</td></tr></tbody></table></div>
+<h2 id="something-does-not-work"><a class="anchor" href="#something-does-not-work">Something does not work</a></h2>
+<ul>
+<li><strong>No certificate, the log waits:</strong> <code>mail.example.com</code> does not point at the server yet, or port 80 is closed.</li>
+<li><strong>Mail does not come in:</strong> check the MX record and that port 25 is open from the internet
+(<code>telnet mail.example.com 25</code> from another network should show <code>220 mail.example.com</code>).</li>
+<li><strong>Gmail puts mail into spam or rejects it:</strong> check PTR, SPF and DKIM (the &quot;Show original&quot; view tells which one
+fails). A brand-new address needs a few days of normal mail to build reputation.</li>
+</ul>
+
+      <div class="pager"><a class="cyber-btn" href="quick-start.html">← Try it on your computer</a><a class="cyber-btn pink" href="dns.html">DNS records →</a></div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Synth Mail</span>
+      <span><a href="https://hub.docker.com/r/jambotron/synth-mail">Docker Hub</a> ·
+        <a href="mailto:support@synth-mail.com">support@synth-mail.com</a> ·
+        Runs on <a href="https://jambotron.com">Jambotron</a></span>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('pre .copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var text = b.parentElement.querySelector('code').textContent;
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {
+          b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+        }, function () {});
+      });
+    });
+  </script>
+</body>
+</html>
