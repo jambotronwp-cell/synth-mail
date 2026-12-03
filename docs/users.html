@@ -222,20 +222,31 @@
 <h1 class="neon-text-primary">Users and mailboxes</h1>
 <p>In Synth Mail <strong>users and mailboxes are separate</strong>. A user is a person who logs in. A mailbox is where mail lives.</p>
 <ul>
-<li>A user has a <strong>login</strong> (a short name like <code>anna</code>) and an <strong>e-mail address</strong>. They log in with either.</li>
+<li>A user has a <strong>login</strong> (a short name like <code>anna</code>) and an <strong>e-mail address</strong>. They log in with either. A login is
+unique on the whole server.</li>
 <li>A <strong>personal mailbox</strong> belongs to one user. A user can have several: <code>anna@example.com</code>, <code>anna-shop@example.com</code>.</li>
 <li>A <strong>shared mailbox</strong> has members: <code>support@example.com</code> read by the whole support team. Members see it next to
 their own mailboxes.</li>
 </ul>
 <h2 id="the-admin-panel"><a class="anchor" href="#the-admin-panel">The admin panel</a></h2>
 <p>Administrators open <strong>Admin panel</strong> from the account menu.</p>
-<div class="table-wrap"><table><thead><tr><th style="text-align:left">Section</th><th style="text-align:left">What it does</th></tr></thead><tbody><tr><td style="text-align:left"><strong>USERS</strong></td><td style="text-align:left">add people, give the role ADMIN or USER, block, set a new password</td></tr>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Section</th><th style="text-align:left">What it does</th></tr></thead><tbody><tr><td style="text-align:left"><strong>USERS</strong></td><td style="text-align:left">add people, give the role ADMIN or USER, block, set a new password, rename (✎), send an invitation (✉)</td></tr>
 <tr><td style="text-align:left"><strong>MAILBOXES</strong></td><td style="text-align:left">personal and shared mailboxes, members of shared ones, who may write to a mailbox</td></tr>
 <tr><td style="text-align:left"><strong>BASE SET</strong></td><td style="text-align:left">mailboxes every new user gets, like <code>{user}</code> or <code>{user}-monitor</code></td></tr>
 <tr><td style="text-align:left"><strong>LIMITS</strong></td><td style="text-align:left">how many personal mailboxes a user may create</td></tr>
 <tr><td style="text-align:left"><strong>ORGANIZATIONS</strong></td><td style="text-align:left">organizations, their domains, members and limits</td></tr></tbody></table></div>
 <p>A user manages their own side in <strong>Settings</strong>: mailboxes (<strong>MY MAILBOXES</strong>), name, theme, language, password and
 app passwords.</p>
+<h2 id="invitations"><a class="anchor" href="#invitations">Invitations</a></h2>
+<p>A user can have an address of their own outside the server (their <code>email</code>, e.g. Gmail). A new user made through the
+service API with such an address gets a letter from <code>no-reply@&lt;server domain&gt;</code> with a one-time link <strong>«set your
+password»</strong> (48 hours) — no password travels in the letter. The page <code>/invite</code> sets the password and logs them in.
+<strong>Admin panel → USERS → ✉</strong> sends a new link (the old one stops working). The link points to <code>MAIL_PUBLIC_URL</code>, or
+<code>https://MAIL_HOSTNAME</code> when it is empty.</p>
+<h2 id="renaming"><a class="anchor" href="#renaming">Renaming</a></h2>
+<p><strong>Admin panel → USERS → ✎</strong> renames a user (only the administrator of the server); the user logs in again with the
+new login. A taken login is refused. The built-in administrator is renamed in <code>MAIL_ADMINS</code>, and nobody can be renamed
+to a name <code>MAIL_ADMINS</code> makes an administrator.</p>
 <h2 id="organizations"><a class="anchor" href="#organizations">Organizations</a></h2>
 <p>An organization is a company, a team or a project with its own domains, mailboxes and members. Members are
 <strong>OWNER</strong> (manages the organization&#39;s domains, mailboxes and members) or <strong>MEMBER</strong>.</p>

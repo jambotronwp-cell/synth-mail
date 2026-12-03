@@ -234,6 +234,9 @@ restart.</li>
 <li>The web password works only in the web client. Mail programs use <strong>app passwords</strong>, each bound to one mailbox and
 deletable on its own (<a href="mail-programs.html">Mail programs</a>).</li>
 <li>Passwords are at least 8 characters and stored as hashes.</li>
+<li>The web session lives in an <strong>HttpOnly cookie</strong> <code>synth_session</code> (SameSite=Strict, Secure over HTTPS — behind a
+proxy by <code>X-Forwarded-Proto</code>; <code>MAIL_SESSION_ALWAYS_SECURE=true</code> — always). The page never holds a token, so a
+script injected into it cannot take the session. Changes need the header <code>X-Requested-With</code> (CSRF).</li>
 </ul>
 <h2 id="password-guessing-protection"><a class="anchor" href="#password-guessing-protection">Password guessing protection</a></h2>
 <p>One counter for every place a password is checked: SMTP <code>AUTH</code>, IMAP <code>LOGIN</code>, the web login and password change.</p>

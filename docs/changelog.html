@@ -223,6 +223,88 @@
 <p>Synth Mail versions on Docker Hub (<code>jambotron/synth-mail:&lt;version&gt;</code>; up to 0.2.0 — <code>liosha/synth-mail</code>). Update: change the tag in
 <code>docker-compose.yml</code>, then <code>docker compose pull &amp;&amp; docker compose up -d</code>. Roll back the same way to the
 previous tag; database changes are only added, never removed, so an older image starts on a newer database.</p>
+<h2 id="0-2-4"><a class="anchor" href="#0-2-4">0.2.4</a></h2>
+<ul>
+<li><strong>No more «admin-3».</strong> Logins stay unique on the server. The service API (Jambotron export) no longer makes <code>alpha-2</code>,
+<code>admin-3</code> when the name is taken: it answers 409 «Login … is taken by another user here», and Jambotron shows that in
+its export report. Admin → Users → ✎ renames a user (mail administrator of the server only; the user logs in again).
+The built-in administrator is renamed in <code>MAIL_ADMINS</code>, and no one can be renamed to a name <code>MAIL_ADMINS</code> makes an
+administrator — a name never hands out server rights.</li>
+<li><strong>Invitations.</strong> A user made by the service API (Jambotron export) with an address of their own (<code>email</code>, e.g. their
+Gmail) gets a letter from <code>no-reply@&lt;server domain&gt;</code> with a one-time link «set your password» (48 hours) — no password
+in the letter. Only new users; Admin → Users → ✉ sends it again (a new link, the old one stops working). The page
+<code>/invite#…</code> sets the password and logs in. Service API <code>PUT /api/service/users/{address}</code>: new fields <code>email</code> (the
+person&#39;s own address) and <code>jambotronId</code> (the user is found by it first, so the email may differ from the work address).</li>
+<li><strong>Web session in an HttpOnly cookie.</strong> The page no longer keeps a JWT in localStorage / sessionStorage (any XSS could
+take it): login, sign-up, «Sign in with Jambotron» and a password change set the cookie <code>synth_session</code> (HttpOnly,
+SameSite=Strict, Secure over https — behind a proxy by <code>X-Forwarded-Proto</code>; <code>MAIL_SESSION_ALWAYS_SECURE=true</code> —
+always), <code>POST /api/logout</code> removes it. The mailbox open in a tab goes in the header <code>X-Mailbox</code>, checked on every
+request; a change needs <code>X-Requested-With</code> (CSRF). No answer carries a token any more. <strong>Everyone logs in once after
+the update</strong> (old tokens are refused). SMTP / IMAP, app passwords and service tokens are not affected.</li>
+<li><strong>«Sign in with Jambotron» and the password together.</strong> With <code>JAMBOTRON_URL</code> set, everyone can still log in to the
+web with a login and password — the login page shows both ways at once (before: only the built-in administrator).
+<code>JAMBOTRON_SSO_TOKEN</code> — the access token Jambotron was connected with (ACCESS TOKENS); Jambotron checks this token when
+the sign-in code is exchanged. Empty — the generated <code>SERVICE_TOKEN</code>, as before.
+On Jambotron set them as project variables <code>SSO_URL</code> / <code>SSO_TOKEN</code> — Jambotron reserves names <code>JAMBOTRON_*</code>
+(all compose files pass them; <code>docker-compose.public.yml</code> still takes the old names too).</li>
+<li><strong>Easier to read web client</strong> (owner&#39;s remarks): the left panel shows the whole mailbox address in one font — the
+name brighter, @domain dimmer — so it is selected and copied whole, with a copy button; the current mailbox is
+marked by a bar and a tint. Settings and the Admin panel are in tabs, one part at a time; MAILBOXES is a table
+with search, a type filter and a menu per row instead of a row of buttons.</li>
+<li><strong>Sender mailbox of a site</strong> (<code>POST /api/service/senders/{address}</code>): a mailbox that takes no replies, owned by an
+owner of the token&#39;s organization — no extra user is made; an existing mailbox keeps its owner. The answer is an
+SMTP token (login <code>token</code>); a new one replaces only the earlier token of the same name.</li>
+<li><strong>Menu like any mail client:</strong> Mailboxes, Profile, Admin panel. The left tree opens mailboxes independently, and going
+to another mailbox keeps the others open. Settings → Profile / Password / Look in tabs.</li>
+<li><strong>Organizations can be deleted</strong> (Admin panel → ORGANIZATIONS): its domains, mailboxes with their mail, tokens and the
+people who have nothing else; a domain can be unlinked from an organization after a look at which mailboxes go with it.</li>
+<li><strong><code>MAIL_PUBLIC_URL</code></strong> — the address of the web client in letters (invitation links); empty — <code>https://MAIL_HOSTNAME</code>.</li>
+<li>A user is found by the work address as the owner of that personal mailbox first: shared mailboxes and login by the
+mailbox address keep working after a person gets their own <code>email</code>.</li>
+<li>Secret files on disk (passwords, DKIM key, TLS key) are readable only by the owner on any OS (POSIX mode or Windows ACL).</li>
+<li>Update from 0.2.3: just change the tag. The database gets one new table (<code>invitations</code>) on start. <strong>Everyone logs in
+to the web once</strong> (old web tokens are refused); SMTP / IMAP, app passwords and service tokens keep working.</li>
+</ul>
+<h2 id="0-2-3"><a class="anchor" href="#0-2-3">0.2.3</a></h2>
+<ul>
+<li><strong>Login by token alone.</strong> A service (Jambotron, a monitor) can log in to SMTP / IMAP with just an app password: login —
+any word without <code>@</code> (e.g. <code>token</code>), password — the app password; the password itself says which mailbox. The mailbox
+address as the login still works. Only app passwords made from 0.2.3 on can do this (make a new one in Settings →
+APP PASSWORDS). Failed token logins count only per IP, so one bad client does not block everyone using <code>token</code>.</li>
+<li><strong>Tokens of services instead of one <code>SERVICE_TOKEN</code>.</strong> Admin panel → ACCESS TOKENS makes and revokes tokens for
+other sites and services on the service API (shown once). An administrator token may create or choose an organization and make a token of it
+(<code>POST /api/service/organizations</code>, <code>POST /api/service/organizations/{slug}/tokens</code>); an organization token works only
+inside its organization — addresses outside its domains get 403, it does not take free domains.
+<code>GET /api/service/whoami</code> tells the kind, the organization and the server version. <code>SERVICE_TOKEN</code> from the
+environment still works as before (an administrator token of the staff organization).</li>
+<li><strong>A domain moves between organizations.</strong> Admin panel → ORGANIZATIONS → DOMAIN: a domain of another organization
+(e.g. <code>default</code>, which gets every domain of <code>MAIL_DOMAINS</code>) can be moved here after a confirmation; its mailboxes go
+with it, people stay members where they are. The same over the service API for an administrator token:
+<code>POST /api/service/organizations</code> takes <code>domains</code> (and <code>move</code>), <code>POST /api/service/organizations/{slug}/domains</code>
+adds one — so a site can set up its organization with its domain in one go; an organization token can not.</li>
+</ul>
+<h2 id="0-2-2"><a class="anchor" href="#0-2-2">0.2.2</a></h2>
+<ul>
+<li><p><strong>Administrator always gets in.</strong> Without <code>MAIL_ADMINS</code> the built-in administrator is both <code>admin@&lt;domain&gt;</code> and the
+first user&#39;s login (<code>admin</code>), so changing the domain no longer locks the administrator out. On an existing database
+the administrator gets a mailbox <code>admin@&lt;new domain&gt;</code>, and <code>postmaster@</code> / <code>abuse@</code> are created.</p>
+</li>
+<li><p>First sign-in hint: while the administrator&#39;s password is still the generated one, the login page says the login
+and where to find the password.</p>
+</li>
+<li><p><code>docker-compose.public.yml</code>: Jambotron sign-in is opt-in (<code>JAMBOTRON_URL</code> empty by default); <code>MAIL_ADMINS</code> is passed.</p>
+</li>
+<li><p>Spring Boot 4.1.2 inside (was 3.4.13).</p>
+</li>
+<li><p>Public demo mode: <code>MAIL_DEMO_LOGIN</code> and <code>MAIL_DEMO_PASSWORD</code> make a shared administrator shown on the login page
+(one click to log in); nobody can change its password, role, block or delete it — nor the built-in administrators.
+The sign-up page warns that it is a demo.</p>
+</li>
+<li><p>Sign-up asks for a <strong>login</strong>, not an address: the account gets its first mailbox <code>&lt;login&gt;@&lt;main domain&gt;</code> (the first
+of <code>MAIL_DOMAINS</code>) and the base set, and joins the organization of that domain — before, a new account could not
+create more mailboxes (&quot;Not a domain of your organization&quot;).</p>
+</li>
+</ul>
 <h2 id="0-2-1"><a class="anchor" href="#0-2-1">0.2.1</a></h2>
 <ul>
 <li><strong>New image name: <code>jambotron/synth-mail</code>.</strong> Change <code>image:</code> in your compose file from <code>liosha/synth-mail</code> to

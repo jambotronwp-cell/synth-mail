@@ -230,6 +230,9 @@
 </ol>
 <p>The login in the program is the <strong>mailbox address</strong>. A lost phone? Delete its app password; the web password and
 other programs keep working.</p>
+<p>A service (a monitor, a script) can log in with the app password alone: login — any word without <code>@</code> (e.g. <code>token</code>),
+password — the app password; the password itself says which mailbox. This works for app passwords made in 0.2.3 and
+later.</p>
 <h2 id="servers-and-ports"><a class="anchor" href="#servers-and-ports">Servers and ports</a></h2>
 <div class="table-wrap"><table><thead><tr><th style="text-align:left"></th><th style="text-align:left">Server</th><th style="text-align:left">Port</th><th style="text-align:left">Security</th></tr></thead><tbody><tr><td style="text-align:left">IMAP (incoming)</td><td style="text-align:left"><code>mail.example.com</code></td><td style="text-align:left">993</td><td style="text-align:left">SSL/TLS</td></tr>
 <tr><td style="text-align:left">SMTP (outgoing)</td><td style="text-align:left"><code>mail.example.com</code></td><td style="text-align:left">465</td><td style="text-align:left">SSL/TLS</td></tr>
