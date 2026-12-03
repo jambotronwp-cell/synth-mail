@@ -105,7 +105,11 @@
     .lockup h1 .m { color: #22d3ee; font-weight: 400; text-shadow: none; }
     .lockup .tag { margin: 4px 0 0; text-align: left; font: 400 clamp(11px, 1.8vw, 14px) var(--font-mono); letter-spacing: .3em;
       text-transform: uppercase; color: rgba(103, 232, 249, .75); }
-    .hero .card-hero { margin-top: 36px; max-width: 640px; padding: 28px 30px; text-align: left; }
+    .hero .card-hero { margin-top: 36px; width: 100%; max-width: 640px; min-width: 0; box-sizing: border-box; padding: 28px 30px; text-align: left; }
+    .hero > .wrap { width: 100%; box-sizing: border-box; }
+    /* phone: the card is as wide as the screen, the pull line scrolls inside it instead of pushing the card out */
+    @media (max-width: 480px) { .hero .card-hero { padding: 22px 18px; } .hero .card-hero p.lead { font-size: 18px; }
+      .pull .code pre { font-size: 12px; padding: 12px 58px 12px 12px; } .pull .code .copy { top: 7px; right: 6px; padding: 3px 7px; font-size: 11px; } }
     .hero .card-hero h2 { font-size: 20px; font-weight: 700; }
     .hero .card-hero .sub { margin: 6px 0 0; color: var(--muted); font: 400 14px var(--font-mono); }
     .hero .card-hero p.lead { margin: 18px 0 0; font-size: 20px; color: var(--text); }
