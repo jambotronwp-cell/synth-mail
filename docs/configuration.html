@@ -14,6 +14,8 @@
   <meta name="theme-color" content="#0d0221">
   <!-- anonymous statistics, no cookies: Umami on stats.jambotron.com -->
   <script defer src="https://stats.jambotron.com/script.js" data-website-id="c98caafd-3367-4591-a559-9f7a01b27594" data-domains="jambotronwp-cell.github.io"></script>
+  <!-- Umami: «get» — переход к установке (Docker Hub, GitHub, compose-файл) -->
+  <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||!window.umami)return;var to=a.hostname==="hub.docker.com"?"docker-hub":a.hostname==="github.com"?(/\.ya?ml$/.test(a.pathname)?"compose":"github"):null;if(to)umami.track("get",{product:"synth-mail",to:to,page:location.pathname});});</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Fira+Code:wght@400;500&family=Unbounded:wght@600;700&family=Exo+2:wght@400;600&display=swap" rel="stylesheet">
